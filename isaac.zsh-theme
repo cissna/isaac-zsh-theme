@@ -1,38 +1,78 @@
+# ~/.oh-my-zsh/themes/isaac.zsh-theme
+# Based on bira theme with nvm, rvm, jenv and virtualenv support
+
+# Allow command substitutions in PROMPT and RPROMPT                 
+setopt prompt_subst                                                
+
+# ───────────────────────────────────────────────────────────────────────$
+# Plugin-controlled prefix/suffix variables:
+ZSH_THEME_NVM_PROMPT_PREFIX=" %{$fg[green]%}‹node-"                  
+ZSH_THEME_NVM_PROMPT_SUFFIX="›%{$reset_color%}"
+                                     
+ZSH_THEME_RVM_PROMPT_PREFIX=" %{$fg[red]%}‹"
+ZSH_THEME_RVM_PROMPT_SUFFIX="›%{$reset_color%}"
+
+ZSH_THEME_JENV_PROMPT_PREFIX=" %{$fg[blue]%}‹"
+ZSH_THEME_JENV_PROMPT_SUFFIX="›%{$reset_color%}"
+                                              
+ZSH_THEME_VIRTUALENV_PREFIX="%{\e[38;5;208m%}("
+ZSH_THEME_VIRTUALENV_SUFFIX=")%{$reset_color%}"
+# ───────────────────────────────────────────────────────────────────────$
+
+# Git branch info with unstaged (+) before and staged (*) after branch
+function git_branch_info() {
+  local branch staged dirty untracked
+
+  # Bail if not in a git repo
+  branch=$(git symbolic-ref --short HEAD 2>/dev/null) || return
+
+  # Staged changes (in index)
+  if ! git diff --quiet --cached --; then
+    staged='*'
+  else
+    staged=''
+  fi
+
+  # Unstaged changes (in working tree) OR any untracked files
+  if ! git diff --quiet -- || [[ -n $(git ls-files --others --exclude-standard) ]]; then
+    dirty='+'
+  else
+    dirty=''
+  fi
+
+  # Emit: +branch* wrapped in yellow, omit parens if you prefer
+  echo " %{$fg[yellow]%}(${dirty}${branch}${staged})%{$reset_color%}"
+}
+
+
+# Return code indicator (shows non-zero exit code in red)
 local return_code="%(?..%{$fg[red]%}%? ↵%{$reset_color%})"
-local user_host="%B%(!.%{$fg[red]%}.%{$fg[green]%})%n@%m%{$reset_color%} "
-local user_symbol='%(!.#.$)'
-local current_dir="%B%{$fg[blue]%}%~ %{$reset_color%}"
-local conda_prompt='$(conda_prompt_info)'
 
-local vcs_branch='$(git_prompt_info)$(hg_prompt_info)'
+# User prompt (only username)
+local user_host='%{$terminfo[bold]$fg[green]%}%n%{$reset_color%}'
+# Current directory
+local current_dir='%{$terminfo[bold]$fg[blue]%} %~%{$reset_color%}'
+
+# Language/tool version segments (plugins emit only when active)
+local nvm_node='$(nvm_prompt_info)'
 local rvm_ruby='$(ruby_prompt_info)'
-local venv_prompt='$(virtualenv_prompt_info)'
-if [[ "${plugins[@]}" =~ 'kube-ps1' ]]; then
-    local kube_prompt='$(kube_ps1)'
-else
-    local kube_prompt=''
-fi
+local jenv_java='$(jenv_prompt_info)'
 
-ZSH_THEME_RVM_PROMPT_OPTIONS="i v g"
+# Git branch info
+local git_branch='$(git_branch_info)'
 
-PROMPT="╭─${conda_prompt}${user_host}${current_dir}${rvm_ruby}${vcs_branch}${venv_prompt}${kube_prompt}
-╰─%B${user_symbol}%b "
-RPROMPT="%B${return_code}%b"
+# Python virtualenv segment
+local venv_python='$(virtualenv_prompt_info)'
 
-ZSH_THEME_GIT_PROMPT_PREFIX="%{$fg[yellow]%}‹"
-ZSH_THEME_GIT_PROMPT_SUFFIX="› %{$reset_color%}"
-ZSH_THEME_GIT_PROMPT_DIRTY="%{$fg[red]%}●%{$fg[yellow]%}"
-ZSH_THEME_GIT_PROMPT_CLEAN="%{$fg[yellow]%}"
+# Left prompt
+PROMPT="╭─${user_host}${current_dir}${nvm_node}${rvm_ruby}${jenv_java}${git_branch}
+╰─%B$%b "
 
-ZSH_THEME_HG_PROMPT_PREFIX="$ZSH_THEME_GIT_PROMPT_PREFIX"
-ZSH_THEME_HG_PROMPT_SUFFIX="$ZSH_THEME_GIT_PROMPT_SUFFIX"
-ZSH_THEME_HG_PROMPT_DIRTY="$ZSH_THEME_GIT_PROMPT_DIRTY"
-ZSH_THEME_HG_PROMPT_CLEAN="$ZSH_THEME_GIT_PROMPT_CLEAN"
+# Right prompt: return code then virtualenv name (in orange)
+RPS1="${return_code} ${venv_python}"
+
+# Ruby formatting
 
 ZSH_THEME_RUBY_PROMPT_PREFIX="%{$fg[red]%}‹"
-ZSH_THEME_RUBY_PROMPT_SUFFIX="› %{$reset_color%}"
+ZSH_THEME_RUBY_PROMPT_SUFFIX="›%{$reset_color%}"
 
-ZSH_THEME_VIRTUAL_ENV_PROMPT_PREFIX="%{$fg[green]%}‹"
-ZSH_THEME_VIRTUAL_ENV_PROMPT_SUFFIX="› %{$reset_color%}"
-ZSH_THEME_VIRTUALENV_PREFIX="$ZSH_THEME_VIRTUAL_ENV_PROMPT_PREFIX"
-ZSH_THEME_VIRTUALENV_SUFFIX="$ZSH_THEME_VIRTUAL_ENV_PROMPT_SUFFIX"
