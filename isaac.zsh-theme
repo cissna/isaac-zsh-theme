@@ -31,7 +31,8 @@ function git_branch_info() {
   fi
 
   # Unstaged changes (in working tree) OR any untracked files
-  if ! git diff --quiet -- || [[ -n $(git ls-files --others --exclude-standard) ]]; then
+  # (:/ searches the whole repo, not just the current directory)
+  if ! git diff --quiet -- || [[ -n $(git ls-files --others --exclude-standard :/) ]]; then
     dirty='+'
   else
     dirty=''
