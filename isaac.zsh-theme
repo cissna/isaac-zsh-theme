@@ -18,25 +18,19 @@ ZSH_THEME_JENV_PROMPT_SUFFIX="›%{$reset_color%}"
 
 # Git branch info with unstaged (+) before and staged (*) after branch
 function git_branch_info() {
-  local branch staged dirty untracked
+  local info branch staged dirty nl=$'\n'
 
-  # Bail if not in a git repo
-  branch=$(git symbolic-ref --short HEAD 2>/dev/null) || return
+  # One call reports the branch and every change; fails outside a git repo
+  info=$(git --no-optional-locks status --porcelain=v2 --branch --untracked-files=normal 2>/dev/null) || return
 
-  # Staged changes (in index)
-  if ! git diff --quiet --cached --; then
-    staged='*'
-  else
-    staged=''
-  fi
+  branch=${${info#*\# branch.head }%%$nl*}
+  [[ $branch == '(detached)' ]] && return
 
-  # Unstaged changes (in working tree) OR any untracked files
-  # (:/ searches the whole repo, not just the current directory)
-  if ! git diff --quiet -- || [[ -n $(git ls-files --others --exclude-standard :/) ]]; then
-    dirty='+'
-  else
-    dirty=''
-  fi
+  # Changed files are listed as "1 XY ..." (or "2 XY ..." for renames), where X
+  # is the staged state, Y the unstaged state, and "." means unchanged.
+  # "u" lines are merge conflicts and "?" lines are untracked files.
+  [[ $info == *$nl([12]\ [^.]|u\ )* ]] && staged='*'
+  [[ $info == *$nl([12]\ ?[^.]|[u\?]\ )* ]] && dirty='+'
 
   # Emit: +branch* wrapped in yellow, omit parens if you prefer
   echo " %{$fg[yellow]%}(${dirty}${branch}${staged})%{$reset_color%}"
